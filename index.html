@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>アナグラムソルバー</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 min-h-screen text-white">
+<div class="max-w-2xl mx-auto p-4">
+  <h1 class="text-2xl font-bold text-center mb-1">🔤 アナグラムソルバー</h1>
+  <p class="text-gray-400 text-sm text-center mb-5">文字を入力するとアナグラム（並び替え）で作れる英単語を探します</p>
+
+  <div class="bg-gray-800 rounded-xl p-5 mb-4">
+    <div class="flex gap-2 mb-3">
+      <input id="letter-input" type="text" placeholder="例: listen" maxlength="12"
+        class="flex-1 bg-gray-700 text-white px-4 py-2 rounded-lg text-lg uppercase tracking-widest font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+        aria-label="アナグラムを解く文字列を入力" autocomplete="off" />
+      <button id="solve-btn" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg font-semibold" aria-label="アナグラムを解く">解く</button>
+      <button id="random-btn" class="px-4 py-2 bg-purple-600 hover:bg-purple-500 rounded-lg" aria-label="ランダムな問題を出題">ランダム</button>
+    </div>
+
+    <!-- Filter -->
+    <div class="flex gap-4 items-center flex-wrap">
+      <label class="text-sm text-gray-300" for="min-len">最小文字数:</label>
+      <select id="min-len" class="bg-gray-700 px-2 py-1 rounded text-sm" aria-label="最小文字数フィルター">
+        <option value="2">2</option>
+        <option value="3" selected>3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+      </select>
+      <label class="text-sm text-gray-300 ml-2" for="exact-match">
+        <input id="exact-match" type="checkbox" class="mr-1" aria-label="全文字使用のみ表示">
+        全文字使用のみ
+      </label>
+      <span id="count-label" class="text-sm text-gray-400 ml-auto"></span>
+    </div>
+  </div>
+
+  <!-- Random mode hint -->
+  <div id="random-panel" class="hidden bg-yellow-900 border border-yellow-600 rounded-xl p-4 mb-4">
+    <p class="text-sm text-yellow-200 mb-2">ランダム出題: <span id="scrambled-word" class="font-mono font-bold text-yellow-100 text-lg uppercase tracking-widest"></span></p>
+    <button id="reveal-btn" class="text-sm px-3 py-1 bg-yellow-700 hover:bg-yellow-600 rounded" aria-label="答えを表示">答えを見る</button>
+    <span id="reveal-answer" class="hidden ml-3 text-green-300 font-bold"></span>
+  </div>
+
+  <!-- Results -->
+  <div id="results-container" class="bg-gray-800 rounded-xl p-4 min-h-[150px]">
+    <div id="result-placeholder" class="text-gray-500 text-center py-8">文字を入力して「解く」ボタンを押してください</div>
+    <div id="results-grid" class="hidden grid grid-cols-3 sm:grid-cols-4 gap-2" aria-live="polite" aria-label="アナグラム結果"></div>
+  </div>
+</div>
+
+<script>
+// ~200 common English words dictionary
+const DICTIONARY = [
+  'the','and','for','are','but','not','you','all','can','her','was','one','our','out','day','get','has','him','his','how','its','now','old','see','two','way','who','boy','did','let','man','men','put','say','she','use','yet',
+  'able','also','back','been','best','both','call','came','care','case','city','come','days','each','else','even','ever','face','fact','feel','find','five','from','full','gave','give','goes','good','grow','half','hand','hard','have','head','hear','help','here','high','hold','home','hope','hour','into','just','keep','kind','knew','know','land','last','left','less','life','like','line','list','live','long','look','made','make','many','mean','meet','mile','mind','miss','more','most','move','much','must','name','need','next','nice','nine','note','once','only','open','over','part','past','plan','play','read','real','rest','road','room','said','same','self','send','sent','show','side','sign','since','size','some','sort','star','stay','step','stop','such','sure','take','talk','tell','than','that','them','then','they','this','thus','till','time','told','true','turn','type','upon','used','very','wait','want','well','went','were','what','when','whom','wide','will','wind','wish','with','word','work','year','your',
+  'about','above','after','again','along','among','apply','begin','being','below','bring','built','carry','cause','clean','clear','close','color','could','count','cover','daily','dance','death','doing','doing','doing','doing','doing','early','earth','eight','empty','enter','equal','every','exact','extra','faith','falls','false','field','fight','final','first','fixed','floor','force','found','front','fruit','fully','given','glass','going','grace','grade','grand','graph','grass','great','green','group','guide','happy','heart','heavy','hence','image','inner','input','joint','judge','keeps','large','later','layer','learn','legal','level','light','limit','local','logic','lower','lucky','magic','major','match','might','model','money','month','moral','mount','music','never','night','north','noted','often','order','other','ought','outer','paint','paper','peace','phase','place','plain','plant','point','power','press','price','pride','prime','print','prior','prize','proof','prove','queen','quick','quiet','quite','raise','range','rapid','reach','ready','realm','refer','right','river','rough','round','route','royal','rules','saint','scale','scene','score','sense','serve','seven','shall','share','sharp','sheep','sheet','shift','short','sight','since','sixty','skill','slave','slide','slope','small','smart','smile','smoke','solid','solve','sorry','south','space','spare','speak','speed','spend','spent','spite','split','spoke','stand','start','state','stays','steel','stems','still','stone','store','storm','story','stout','strap','straw','study','style','sugar','suite','super','swear','sweet','table','taste','teach','tears','teeth','thank','there','thick','thing','think','third','those','three','threw','tiger','tight','tiles','timer','tired','title','today','token','total','touch','trace','track','trade','train','treat','trial','tried','tries','trust','truth','twice','under','unset','until','using','usual','utter','valid','value','video','visit','vista','vital','voice','voter','waste','watch','water','weary','where','which','while','white','whole','whose','wider','windy','witch','write','wrote','yield','young',
+  'silent','listen','inlets','enlist','tinsel',
+  'angel','angle','glean','lagan','liane','naive',
+  'earth','heart','rathe',
+  'stare','tears','rates','aster','tares',
+  'least','stale','tales','tesla','steal',
+  'crate','cater','trace','carte','caret','react',
+  'ocean','canoe',
+  'raise','serai','arise',
+  'train','antri','riant',
+  'name','mane','amen','nema',
+  'evil','vile','live','veil',
+  'stop','tops','pots','spot','opts',
+  'act','cat','tap','apt','pat',
+  'are','ear','era',
+  'ate','eat','tea','eta',
+  'net','ten','tent',
+  'aim','ami',
+  'star','rats','arts','tars',
+  'now','own','won',
+  'raw','war','caw',
+  'saw','was',
+  'ape','reap','rape','pear','pare',
+  'nit','tin','sit','its',
+];
+
+const UNIQUE_DICT = [...new Set(DICTIONARY.map(w => w.toLowerCase()))];
+
+function sortLetters(str) {
+  return str.toLowerCase().split('').sort().join('');
+}
+
+function canForm(word, letters) {
+  const lc = letters.toLowerCase();
+  const remaining = lc.split('');
+  for (const ch of word) {
+    const idx = remaining.indexOf(ch);
+    if (idx === -1) return false;
+    remaining.splice(idx, 1);
+  }
+  return true;
+}
+
+function solve(letters, minLen, exactOnly) {
+  if (!letters.trim()) return [];
+  const results = [];
+  for (const word of UNIQUE_DICT) {
+    if (word.length < minLen) continue;
+    if (exactOnly && word.length !== letters.length) continue;
+    if (canForm(word, letters)) results.push(word);
+  }
+  results.sort((a, b) => b.length - a.length || a.localeCompare(b));
+  return results;
+}
+
+function displayResults(words, letters) {
+  const grid = document.getElementById('results-grid');
+  const placeholder = document.getElementById('result-placeholder');
+  document.getElementById('count-label').textContent = words.length + '語見つかりました';
+  if (words.length === 0) {
+    grid.classList.add('hidden');
+    placeholder.textContent = '一致する単語が見つかりませんでした';
+    placeholder.classList.remove('hidden');
+    return;
+  }
+  placeholder.classList.add('hidden');
+  grid.classList.remove('hidden');
+  grid.textContent = '';
+  words.forEach(word => {
+    const card = document.createElement('div');
+    card.className = 'bg-gray-700 rounded-lg px-3 py-2 text-center';
+    const span = document.createElement('span');
+    span.className = 'font-mono font-semibold uppercase text-sm';
+    span.textContent = word;
+    const len = document.createElement('span');
+    len.className = 'text-xs text-gray-400 ml-1';
+    len.textContent = '(' + word.length + ')';
+    card.appendChild(span);
+    card.appendChild(len);
+    grid.appendChild(card);
+  });
+}
+
+document.getElementById('solve-btn').addEventListener('click', () => {
+  const letters = document.getElementById('letter-input').value.replace(/[^a-zA-Z]/g, '');
+  const minLen = parseInt(document.getElementById('min-len').value);
+  const exactOnly = document.getElementById('exact-match').checked;
+  if (!letters) return;
+  const results = solve(letters, minLen, exactOnly);
+  displayResults(results, letters);
+});
+
+document.getElementById('letter-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('solve-btn').click();
+});
+
+// Random mode
+const RANDOM_WORDS = ['listen','heart','stare','angel','crate','ocean','raise','train','silent','tinsel','earth','least'];
+let currentRandom = '';
+
+document.getElementById('random-btn').addEventListener('click', () => {
+  const word = RANDOM_WORDS[Math.floor(Math.random() * RANDOM_WORDS.length)];
+  currentRandom = word;
+  const scrambled = word.split('').sort(() => Math.random() - 0.5).join('');
+  document.getElementById('scrambled-word').textContent = scrambled;
+  document.getElementById('letter-input').value = scrambled;
+  document.getElementById('reveal-answer').classList.add('hidden');
+  document.getElementById('random-panel').classList.remove('hidden');
+  // Auto solve
+  const minLen = parseInt(document.getElementById('min-len').value);
+  const results = solve(scrambled, minLen, false);
+  displayResults(results, scrambled);
+});
+
+document.getElementById('reveal-btn').addEventListener('click', () => {
+  const ans = document.getElementById('reveal-answer');
+  ans.textContent = '答え: ' + currentRandom.toUpperCase();
+  ans.classList.remove('hidden');
+});
+</script>
+</body>
+</html>
